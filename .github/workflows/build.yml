@@ -13,7 +13,7 @@ jobs:
       - name: Download prepared source
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o src.zip "https://aka.doubaocdn.com/s/aZSYVkVD31"
+          curl -fL --retry 3 -o src.zip "https://aka.doubaocdn.com/s/fweiJsf1tH"
           unzip -q src.zip
           test -f DouDuo-src/project.yml
 
