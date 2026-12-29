@@ -13,9 +13,9 @@ jobs:
       - name: Download prepared source
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o src.zip "https://aka.doubaocdn.com/s/KzyKqQ8LCg"
+          curl -fL --retry 3 -o src.zip "https://aka.doubaocdn.com/s/WUv6wlrHoI"
           unzip -q src.zip
-          test -f DouDuo-src/project.yml
+          test -f DouDuo-3.3.0-ios15-src/project.yml
 
       - name: Select Xcode and check SDK
         run: |
@@ -35,24 +35,24 @@ jobs:
         id: vlckit
         uses: actions/cache@v4
         with:
-          path: DouDuo-src/Vendor/VLCKit/VLCKit-all.xcframework
-          key: vlckit-3.6.0-xcode27
+          path: DouDuo-3.3.0-ios15-src/Vendor/VLCKit/VLCKit-all.xcframework
+          key: vlckit-3.7.5-xcode27
 
       - name: Download VLCKit
         if: steps.vlckit.outputs.cache-hit != 'true'
         run: |
-          cd DouDuo-src
+          cd DouDuo-3.3.0-ios15-src
           sh scripts/fetch-vlckit.sh
 
       - name: Generate project
         run: |
-          cd DouDuo-src
+          cd DouDuo-3.3.0-ios15-src
           xcodegen generate
 
       - name: Build
         run: |
           set -euo pipefail
-          cd DouDuo-src
+          cd DouDuo-3.3.0-ios15-src
           mkdir -p build
           set -o pipefail
           xcodebuild -project DouDuo.xcodeproj -scheme DouDuo -configuration Release -destination 'generic/platform=iOS' -archivePath build/DouDuo.xcarchive -derivedDataPath build/DerivedData CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" DEVELOPMENT_TEAM="" PROVISIONING_PROFILE_SPECIFIER="" archive > build.log 2>&1 || {
@@ -67,7 +67,7 @@ jobs:
       - name: Package unsigned IPA
         run: |
           set -euo pipefail
-          cd DouDuo-src
+          cd DouDuo-3.3.0-ios15-src
           APP="build/DouDuo.xcarchive/Products/Applications/DouDuo.app"
           test -d "$APP"
           /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
@@ -82,7 +82,7 @@ jobs:
         with:
           name: DouDuo-iOS15-unsigned
           path: |
-            DouDuo-src/DouDuo-iOS15-unsigned.ipa
-            DouDuo-src/build.log
+            DouDuo-3.3.0-ios15-src/DouDuo-iOS15-unsigned.ipa
+            DouDuo-3.3.0-ios15-src/build.log
           if-no-files-found: error
           retention-days: 14
