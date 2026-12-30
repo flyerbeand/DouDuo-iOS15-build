@@ -13,7 +13,7 @@ jobs:
       - name: Download prepared source
         run: |
           set -euo pipefail
-          curl -fL --retry 3 -o src.zip "https://aka.doubaocdn.com/s/xkCmmYXUAV"
+          curl -fL --retry 3 -o src.zip "https://aka.doubaocdn.com/s/GfWWxJYMPY"
           unzip -q src.zip
           test -f DouDuo-3.3.0-ios15-src/project.yml
       - name: Select Xcode and check SDK
