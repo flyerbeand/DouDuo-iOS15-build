@@ -1,16 +1,10 @@
 name: Build DouDuo iOS15
-
-
 on:
   workflow_dispatch:
   push:
     branches: [main]
-
-
 permissions:
   contents: write
-
-
 jobs:
   build:
     runs-on: xcode-27
@@ -22,8 +16,6 @@ jobs:
           curl -fL --retry 3 -o src.zip "https://aka.doubaocdn.com/s/ggeYsS8iGa"
           unzip -q src.zip
           test -f DouDuo-3.3.0-ios15-src/project.yml
-
-
       - name: Select Xcode and check SDK
         run: |
           set -euo pipefail
@@ -32,35 +24,25 @@ jobs:
           sudo xcode-select -s "$CANDIDATE"
           xcodebuild -version
           xcrun --sdk iphoneos --show-sdk-version
-
-
       - name: Install XcodeGen
         run: |
           brew install xcodegen || brew upgrade xcodegen
           xcodegen --version
-
-
       - name: Restore VLCKit
         id: vlckit
         uses: actions/cache@v4
         with:
           path: DouDuo-3.3.0-ios15-src/Vendor/VLCKit/VLCKit-all.xcframework
           key: vlckit-3.7.5-xcode27
-
-
       - name: Download VLCKit
         if: steps.vlckit.outputs.cache-hit != 'true'
         run: |
           cd DouDuo-3.3.0-ios15-src
           sh scripts/fetch-vlckit.sh
-
-
       - name: Generate project
         run: |
           cd DouDuo-3.3.0-ios15-src
           xcodegen generate
-
-
       - name: Build
         run: |
           set -euo pipefail
@@ -71,3 +53,47 @@ jobs:
             echo "===== errors ====="
             grep -E "(: error:|fatal error)" build.log | sed 's#.*/DouDuo-3.3.0-ios15-src/##' | sort -u | head -45
             echo "===== done ====="
+            exit 1
+          }
+          tail -30 build.log
+      - name: Save build log
+        if: failure()
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          cp DouDuo-3.3.0-ios15-src/build.log build.log || true
+          git init -q .
+          git config user.email "ci@example.com"
+          git config user.name "ci"
+          git add build.log
+          git commit -q -m "ci: build log" || true
+          git push -f "https://x-access-token:${{ github.token }}@github.com/flyerbeand/DouDuo-iOS15-build.git" HEAD:build-log
+      - name: Upload build log artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-log
+          path: build.log
+          if-no-files-found: ignore
+          retention-days: 14
+      - name: Package unsigned IPA
+        run: |
+          set -euo pipefail
+          cd DouDuo-3.3.0-ios15-src
+          APP="build/DouDuo.xcarchive/Products/Applications/DouDuo.app"
+          test -d "$APP"
+          /usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$APP/Info.plist"
+          rm -rf Payload DouDuo-iOS15-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP" Payload/
+          zip -qry DouDuo-iOS15-unsigned.ipa Payload
+          ls -lh DouDuo-iOS15-unsigned.ipa
+          shasum -a 256 DouDuo-iOS15-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: DouDuo-iOS15-unsigned
+          path: |
+            DouDuo-3.3.0-ios15-src/DouDuo-iOS15-unsigned.ipa
+            DouDuo-3.3.0-ios15-src/build.log
+          if-no-files-found: error
+          retention-days: 14
